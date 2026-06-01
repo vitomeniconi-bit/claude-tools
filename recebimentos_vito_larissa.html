@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Recebimentos Vito & Larissa</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f5f2; color: #1a1a18; padding: 24px; }
+  h1 { font-size: 18px; font-weight: 500; margin-bottom: 4px; }
+  .subtitle { font-size: 13px; color: #666; margin-bottom: 24px; }
+  .section-label { font-size: 11px; font-weight: 500; color: #888; text-transform: uppercase; letter-spacing: 0.07em; margin: 0 0 12px; }
+  .metric-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 24px; }
+  .metric { background: #ebebea; border-radius: 8px; padding: 14px 16px; }
+  .metric .lbl { font-size: 11px; color: #777; margin-bottom: 3px; }
+  .metric .val { font-size: 20px; font-weight: 500; color: #1a1a18; }
+  .metric .sub { font-size: 11px; color: #aaa; margin-top: 3px; }
+  .divider { border: none; border-top: 0.5px solid #ddd; margin: 20px 0; }
+  .legend { display: flex; gap: 16px; margin-bottom: 12px; flex-wrap: wrap; }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #666; }
+  .legend-dot { width: 10px; height: 10px; border-radius: 2px; }
+  .bar-row { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+  .bar-label { font-size: 11px; color: #777; width: 80px; flex-shrink: 0; text-align: right; padding-top: 3px; }
+  .bars { flex: 1; display: flex; flex-direction: column; gap: 3px; }
+  .bar-track { background: #e5e5e3; border-radius: 3px; height: 16px; overflow: hidden; position: relative; }
+  .bar-fill { height: 100%; border-radius: 3px; }
+  .bar-fill.vito { background: #85B7EB; }
+  .bar-fill.larissa { background: #5DCAA5; }
+  .bar-fill.total { background: #AFA9EC; display: flex; align-items: center; }
+  .bar-val { font-size: 10px; font-weight: 500; color: #333; padding-left: 6px; white-space: nowrap; }
+  .card { background: #fff; border: 0.5px solid #e0e0de; border-radius: 12px; padding: 14px 16px; margin-bottom: 10px; }
+  .card.danger { border-left: 3px solid #E24B4A; border-radius: 0 12px 12px 0; }
+  .card.warn { border-left: 3px solid #BA7517; border-radius: 0 12px 12px 0; }
+  .card.info { border-left: 3px solid #185FA5; border-radius: 0 12px 12px 0; }
+  .card-title { font-size: 14px; font-weight: 500; margin: 0 0 5px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .card-desc { font-size: 13px; color: #555; line-height: 1.6; }
+  .badge { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px; }
+  .badge-danger { background: #FCEBEB; color: #A32D2D; }
+  .badge-warn { background: #FAEEDA; color: #854F0B; }
+  .badge-info { background: #E6F1FB; color: #185FA5; }
+  .highlight { background: #EEEDFE; border-radius: 8px; padding: 14px 16px; margin: 16px 0; }
+  .highlight .num { font-size: 22px; font-weight: 500; color: #3C3489; }
+  .highlight .desc { font-size: 13px; color: #534AB7; margin-top: 4px; }
+</style>
+</head>
+<body>
+
+<h1>Recebimentos Vito & Larissa</h1>
+<p class="subtitle">Janeiro – Maio 2025 · 9 quinzenas analisadas</p>
+
+<p class="section-label">Visão geral do casal</p>
+<div class="metric-grid" id="overview"></div>
+
+<hr class="divider">
+
+<p class="section-label">Recebimento por quinzena</p>
+<div class="legend">
+  <div class="legend-item"><div class="legend-dot" style="background:#85B7EB"></div> Vito</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#5DCAA5"></div> Larissa</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#AFA9EC"></div> Total conjunto</div>
+</div>
+<div id="chart"></div>
+
+<hr class="divider">
+
+<p class="section-label">Renda por mês cheio</p>
+<div class="metric-grid" id="monthly"></div>
+
+<hr class="divider">
+
+<p class="section-label">O que os dados revelam</p>
+
+<div class="card danger">
+  <p class="card-title">Queda em maio <span class="badge badge-danger">atenção</span></p>
+  <p class="card-desc">A 1ª quinzena de maio somou R$ 4.775 — a menor do período. Se a 2ª quinzena mantiver esse ritmo, maio fecha abaixo de R$ 9.500, menor mês desde janeiro. Pode ser sazonalidade, mas vale monitorar.</p>
+</div>
+
+<div class="card warn">
+  <p class="card-title">Volatilidade alta de Vito <span class="badge badge-warn">risco</span></p>
+  <p class="card-desc">Vito variou de R$ 2.300 a R$ 4.875 por quinzena — diferença de 112%. Sem reserva, o mês ruim vira emergência. A renda depende do volume que a clínica escala, o que você não controla.</p>
+</div>
+
+<div class="card warn">
+  <p class="card-title">Particulares de Vito: ínfimos <span class="badge badge-warn">subaproveitado</span></p>
+  <p class="card-desc">Em 9 quinzenas, foram apenas 13 consultas particulares — média de 1,4/quinzena, ou ~3/mês. Com margem de R$ 275 cada, gerou ~R$ 3.575 no período inteiro. É o modelo mais rentável de Vito, mas sem crescimento visível.</p>
+</div>
+
+<div class="card info">
+  <p class="card-title">Larissa é mais estável <span class="badge badge-info">dado relevante</span></p>
+  <p class="card-desc">Larissa oscila proporcionalmente menos. Como a renda é conjunta, ela amortece a volatilidade de Vito — mas ambos dependem da mesma clínica. O risco ainda está concentrado.</p>
+</div>
+
+<hr class="divider">
+
+<div class="highlight">
+  <div class="num" id="potencial"></div>
+  <div class="desc">seria a renda extra mensal se Vito tivesse 10 consultas particulares/mês (vs. ~3 atuais) — sem mudar mais nada.</div>
+</div>
+
+<div class="highlight" style="background:#E1F5EE;">
+  <div class="num" id="reserva" style="color:#0F6E56;"></div>
+  <div class="desc" style="color:#0F6E56;">reserva mínima recomendada para o casal (3 meses de ~70% da renda média conjunta).</div>
+</div>
+
+<script>
+const quinzenas = [
+  { label: "Jan 1ª q.", vito: 3375, larissa: 900 },
+  { label: "Jan 2ª q.", vito: 4575, larissa: 2000 },
+  { label: "Fev 1ª q.", vito: 4275, larissa: 1800 },
+  { label: "Fev 2ª q.", vito: 2300, larissa: 1375 },
+  { label: "Mar 1ª q.", vito: 3475, larissa: 2000 },
+  { label: "Mar 2ª q.", vito: 4875, larissa: 1600 },
+  { label: "Abr 1ª q.", vito: 3800, larissa: 1900 },
+  { label: "Abr 2ª q.", vito: 2775, larissa: 1000 },
+  { label: "Mai 1ª q.", vito: 3075, larissa: 1700 },
+];
+
+const fmt = n => 'R$ ' + Math.round(n).toLocaleString('pt-BR');
+
+const maxTotal = Math.max(...quinzenas.map(d => d.vito + d.larissa));
+const chart = document.getElementById('chart');
+quinzenas.forEach(d => {
+  const total = d.vito + d.larissa;
+  const pV = (d.vito / maxTotal * 100).toFixed(1);
+  const pL = (d.larissa / maxTotal * 100).toFixed(1);
+  const pT = (total / maxTotal * 100).toFixed(1);
+  chart.innerHTML += `
+    <div class="bar-row">
+      <span class="bar-label">${d.label}</span>
+      <div class="bars">
+        <div class="bar-track"><div class="bar-fill vito" style="width:${pV}%"></div></div>
+        <div class="bar-track"><div class="bar-fill larissa" style="width:${pL}%"></div></div>
+        <div class="bar-track"><div class="bar-fill total" style="width:${pT}%">
+          <span class="bar-val">${fmt(total)}</span>
+        </div></div>
+      </div>
+    </div>`;
+});
+
+const totalSum = quinzenas.reduce((s,d) => s + d.vito + d.larissa, 0);
+const avgQuinz = totalSum / quinzenas.length;
+const avgMes = avgQuinz * 2;
+
+const months = [
+  { label: "Janeiro", vito: 3375+4575, larissa: 900+2000 },
+  { label: "Fevereiro", vito: 4275+2300, larissa: 1800+1375 },
+  { label: "Março", vito: 3475+4875, larissa: 2000+1600 },
+  { label: "Abril", vito: 3800+2775, larissa: 1900+1000 },
+  { label: "Maio (parcial)", vito: 3075, larissa: 1700 },
+];
+const monthly = document.getElementById('monthly');
+months.forEach(m => {
+  const t = m.vito + m.larissa;
+  monthly.innerHTML += `<div class="metric">
+    <p class="lbl">${m.label}</p>
+    <p class="val">${fmt(t)}</p>
+    <p class="sub">Vito ${fmt(m.vito)} · Larissa ${fmt(m.larissa)}</p>
+  </div>`;
+});
+
+const overview = document.getElementById('overview');
+const vitoTotal = quinzenas.reduce((s,d) => s+d.vito, 0);
+const larisTotal = quinzenas.reduce((s,d) => s+d.larissa, 0);
+[
+  { lbl: 'Renda média/mês (casal)', val: fmt(avgMes), sub: 'Média das quinzenas × 2' },
+  { lbl: 'Total Vito no período', val: fmt(vitoTotal), sub: '9 quinzenas' },
+  { lbl: 'Total Larissa no período', val: fmt(larisTotal), sub: '9 quinzenas' },
+  { lbl: 'Menor quinzena (casal)', val: fmt(Math.min(...quinzenas.map(d=>d.vito+d.larissa))), sub: 'Fev 2ª quinzena' },
+].forEach(m => {
+  overview.innerHTML += `<div class="metric">
+    <p class="lbl">${m.lbl}</p>
+    <p class="val">${m.val}</p>
+    <p class="sub">${m.sub}</p>
+  </div>`;
+});
+
+document.getElementById('potencial').textContent = fmt((10 - 3) * 275) + '/mês';
+document.getElementById('reserva').textContent = fmt(avgMes * 0.7 * 3);
+</script>
+</body>
+</html>

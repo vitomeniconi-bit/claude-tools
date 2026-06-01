@@ -1,0 +1,886 @@
+<!-- Calculadora Clínica — Antropometria, Composição Corporal, Metabolismo e Bioquímica -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calculadora Clínica</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+  :root{
+    --paper:#f4f1ea;
+    --card:#fbfaf6;
+    --ink:#1f2a2e;
+    --muted:#5e6b6e;
+    --line:#dcd6c8;
+    --primary:#0f4c4a;
+    --primary-soft:#e3ece9;
+    --accent:#c2683a;
+    --good:#2f7d52;  --good-bg:#e4f0e7;
+    --warn:#b07d12;  --warn-bg:#f6edd6;
+    --bad:#b23b2e;   --bad-bg:#f5e1dd;
+    --info:#3a5f7d;  --info-bg:#e2eaf0;
+    --shadow:0 1px 2px rgba(31,42,46,.06),0 8px 24px rgba(31,42,46,.06);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:"IBM Plex Sans",system-ui,sans-serif;
+    line-height:1.5;
+    padding:24px 16px 64px;
+    background-image:radial-gradient(circle at 1px 1px,rgba(31,42,46,.04) 1px,transparent 0);
+    background-size:22px 22px;
+  }
+  .wrap{max-width:1040px;margin:0 auto}
+  header.top{margin-bottom:22px;border-bottom:2px solid var(--ink);padding-bottom:16px}
+  header.top h1{
+    font-family:"Fraunces",serif;font-weight:600;font-size:clamp(28px,4vw,40px);
+    margin:0;letter-spacing:-.01em;line-height:1.05;
+  }
+  header.top p{margin:6px 0 0;color:var(--muted);font-size:14px;max-width:62ch}
+
+  /* Patient bar */
+  .patient{
+    background:var(--primary);color:#f4f1ea;border-radius:14px;padding:16px 18px;margin:18px 0 6px;
+    box-shadow:var(--shadow);display:grid;gap:14px;
+    grid-template-columns:repeat(auto-fit,minmax(120px,1fr));
+  }
+  .patient .pf{display:flex;flex-direction:column;gap:5px}
+  .patient label{font-size:11px;text-transform:uppercase;letter-spacing:.08em;opacity:.8}
+  .patient input,.patient .seg{
+    background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);color:#fff;
+    border-radius:8px;padding:9px 10px;font-size:15px;font-family:"IBM Plex Mono",monospace;width:100%;
+  }
+  .patient input::placeholder{color:rgba(255,255,255,.5)}
+  .patient input:focus{outline:2px solid var(--accent);outline-offset:1px}
+  .seg{display:flex;gap:0;padding:3px;font-family:"IBM Plex Sans",sans-serif}
+  .seg button{flex:1;background:transparent;border:0;color:rgba(255,255,255,.7);
+    padding:6px;border-radius:6px;cursor:pointer;font-size:14px;font-weight:500}
+  .seg button.on{background:var(--accent);color:#fff}
+
+  /* Tabs */
+  nav.tabs{display:flex;flex-wrap:wrap;gap:4px;margin:22px 0 16px;border-bottom:1px solid var(--line)}
+  nav.tabs button{
+    background:transparent;border:0;border-bottom:3px solid transparent;cursor:pointer;
+    padding:11px 16px;font-family:"IBM Plex Sans";font-size:14.5px;font-weight:600;color:var(--muted);
+    margin-bottom:-1px;transition:.15s;
+  }
+  nav.tabs button:hover{color:var(--ink)}
+  nav.tabs button.on{color:var(--primary);border-bottom-color:var(--accent)}
+
+  .panel{display:none;animation:fade .25s ease}
+  .panel.on{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+  .grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:var(--shadow)}
+  .card h3{
+    font-family:"Fraunces",serif;font-weight:600;font-size:18px;margin:0 0 4px;
+    display:flex;align-items:center;gap:8px;
+  }
+  .card .sub{color:var(--muted);font-size:12.5px;margin:0 0 14px}
+  .row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+  .field{flex:1;min-width:110px;display:flex;flex-direction:column;gap:4px}
+  .field label{font-size:12px;color:var(--muted);font-weight:500}
+  .field input,.field select{
+    border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 10px;
+    font-size:14.5px;font-family:"IBM Plex Mono",monospace;color:var(--ink);width:100%;
+  }
+  .field input:focus,.field select:focus{outline:2px solid var(--primary-soft);border-color:var(--primary)}
+  .field select{font-family:"IBM Plex Sans"}
+
+  .result{
+    margin-top:12px;border-top:1px dashed var(--line);padding-top:12px;
+    display:flex;flex-direction:column;gap:8px;
+  }
+  .res-line{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+  .res-name{font-size:13.5px;color:var(--muted)}
+  .res-val{font-family:"IBM Plex Mono",monospace;font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}
+  .res-val .u{font-size:12px;color:var(--muted);font-weight:400;margin-left:3px}
+  .badge{display:inline-block;font-size:11.5px;font-weight:600;padding:2px 9px;border-radius:99px;white-space:nowrap}
+  .b-good{background:var(--good-bg);color:var(--good)}
+  .b-warn{background:var(--warn-bg);color:var(--warn)}
+  .b-bad{background:var(--bad-bg);color:var(--bad)}
+  .b-info{background:var(--info-bg);color:var(--info)}
+  .b-none{background:#eee;color:#888}
+  .interp{font-size:12.5px;color:var(--muted);line-height:1.45}
+  .na{color:#b9b4a6;font-style:italic;font-size:13px;font-family:"IBM Plex Sans"}
+  .note{font-size:11.5px;color:var(--muted);background:var(--primary-soft);border-radius:8px;padding:8px 10px;margin-top:10px;line-height:1.45}
+  .hint{font-size:11px;color:var(--muted);margin-top:2px}
+  details.eq{margin-top:10px;font-size:12px;color:var(--muted)}
+  details.eq summary{cursor:pointer;color:var(--primary);font-weight:600}
+  details.eq code{font-family:"IBM Plex Mono";font-size:11.5px;display:block;margin-top:6px;white-space:pre-wrap;background:#fff;border:1px solid var(--line);border-radius:6px;padding:8px}
+  .import{background:var(--card);border:1px dashed var(--primary);border-radius:14px;padding:16px 18px;margin:14px 0 4px;box-shadow:var(--shadow)}
+  .import h3{font-family:"Fraunces",serif;font-size:18px;margin:0 0 4px;color:var(--primary)}
+  .import>p{margin:0 0 12px;font-size:12.5px;color:var(--muted);max-width:70ch}
+  .import .drop{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .import .btn{background:var(--primary);color:#fff;border:0;border-radius:9px;padding:10px 16px;font-family:"IBM Plex Sans";font-weight:600;font-size:14px;cursor:pointer}
+  .import .btn:hover{background:#0b3a38}
+  .import .status{font-size:12.5px;color:var(--muted)}
+  .review{margin-top:16px;border-top:1px solid var(--line);padding-top:14px;display:none}
+  .review.on{display:block}
+  .review h4{font-family:"IBM Plex Sans";font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 10px}
+  .det-row{display:grid;grid-template-columns:24px 1fr 120px 1.1fr;gap:12px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
+  .det-row .det-name{font-size:13.5px;font-weight:500}
+  .det-row .det-val{border:1px solid var(--line);border-radius:7px;padding:6px 8px;font-family:"IBM Plex Mono";font-size:13.5px;width:100%}
+  .det-row.readonly .det-val{background:#efeadd}
+  .det-row .det-note{font-size:11px;color:var(--muted)}
+  .review .acts{display:flex;gap:10px;margin-top:16px}
+  .review .apply{background:var(--accent);color:#fff;border:0;border-radius:9px;padding:10px 18px;font-weight:600;cursor:pointer;font-family:"IBM Plex Sans"}
+  .review .apply:hover{filter:brightness(.94)}
+  .review .cancel{background:transparent;border:1px solid var(--line);border-radius:9px;padding:10px 16px;cursor:pointer;color:var(--muted);font-family:"IBM Plex Sans"}
+  @media(max-width:560px){.det-row{grid-template-columns:24px 1fr}.det-row .det-val,.det-row .det-note{grid-column:2}}
+  footer{margin-top:34px;font-size:11.5px;color:var(--muted);border-top:1px solid var(--line);padding-top:14px;line-height:1.5}
+  .disclaimer{background:var(--warn-bg);border-radius:10px;padding:12px 14px;font-size:12.5px;color:#6b5410;margin-top:18px}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <h1>Calculadora Clínica</h1>
+    <p>Antropometria, composição corporal, gasto energético e índices bioquímicos. Preencha os dados do paciente abaixo — eles alimentam todos os módulos automaticamente. Os resultados são estimativas de apoio, sempre interpretadas com o quadro clínico.</p>
+  </header>
+
+  <!-- Patient basics (shared) -->
+  <div class="patient">
+    <div class="pf">
+      <label>Sexo</label>
+      <div class="seg" id="sexSeg">
+        <button data-sex="M" class="on">Masculino</button>
+        <button data-sex="F">Feminino</button>
+      </div>
+    </div>
+    <div class="pf"><label>Idade (anos)</label><input id="age" type="number" placeholder="ex. 42"></div>
+    <div class="pf"><label>Peso (kg)</label><input id="weight" type="number" placeholder="ex. 78.5" step="0.1"></div>
+    <div class="pf"><label>Altura (cm)</label><input id="height" type="number" placeholder="ex. 175" step="0.1"></div>
+  </div>
+
+  <div class="import">
+    <h3>Importar exames em PDF</h3>
+    <p>Carregue o laudo laboratorial, o relatório de bioimpedância e/ou a avaliação antropométrica (PDFs com texto, não digitalizados). Os valores reconhecidos aparecem para sua conferência antes de preencher os campos. Pode selecionar vários arquivos de uma vez. Todo o processamento ocorre no seu navegador — nenhum arquivo é enviado.</p>
+    <div class="drop">
+      <input id="pdfInput" type="file" accept="application/pdf" multiple style="display:none">
+      <button class="btn" id="pdfBtn">Selecionar PDF(s)</button>
+      <span class="status" id="pdfStatus">Nenhum arquivo carregado.</span>
+    </div>
+    <div class="review" id="review">
+      <h4>Valores reconhecidos — revise, desmarque ou ajuste antes de aplicar</h4>
+      <div id="detList"></div>
+      <div class="acts">
+        <button class="apply" id="applyBtn">Aplicar selecionados</button>
+        <button class="cancel" id="cancelBtn">Descartar</button>
+      </div>
+    </div>
+  </div>
+
+  <nav class="tabs" id="tabs">
+    <button data-tab="antro" class="on">Antropometria</button>
+    <button data-tab="comp">Composição corporal</button>
+    <button data-tab="metab">Metabolismo</button>
+    <button data-tab="bio">Bioquímica</button>
+  </nav>
+
+  <!-- ANTROPOMETRIA -->
+  <section class="panel on" id="antro">
+    <div class="grid">
+
+      <div class="card">
+        <h3>Índice de Massa Corporal</h3>
+        <p class="sub">Triagem do estado ponderal. Não distingue massa magra de gorda.</p>
+        <div class="result" id="r-imc"></div>
+      </div>
+
+      <div class="card">
+        <h3>Circunferências centrais</h3>
+        <p class="sub">Distribuição de gordura e risco cardiometabólico.</p>
+        <div class="row">
+          <div class="field"><label>Cintura (cm)</label><input id="waist" type="number" step="0.1"></div>
+          <div class="field"><label>Quadril (cm)</label><input id="hip" type="number" step="0.1"></div>
+        </div>
+        <div class="result" id="r-circ"></div>
+        <details class="eq"><summary>Fórmulas</summary>
+          <code>RCQ = cintura / quadril
+RCEst = cintura / altura
+Conicidade = cintura(m) / [0,109 · √(peso/altura(m))]
+BAI = quadril(cm) / altura(m)^1,5 − 18</code></details>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- COMPOSIÇÃO CORPORAL -->
+  <section class="panel" id="comp">
+    <div class="grid">
+
+      <div class="card">
+        <h3>Dobras cutâneas</h3>
+        <p class="sub">Jackson &amp; Pollock — densidade corporal → % de gordura.</p>
+        <div class="field">
+          <label>Protocolo</label>
+          <select id="jpProto">
+            <option value="3">3 dobras (J&P)</option>
+            <option value="7">7 dobras (J&P)</option>
+          </select>
+          <div class="hint" id="jpHint"></div>
+        </div>
+        <div id="jpFields" class="row" style="margin-top:8px"></div>
+        <div class="field" style="margin-top:6px">
+          <label>Conversão densidade → %G</label>
+          <select id="dens"><option value="siri">Siri</option><option value="brozek">Brožek</option></select>
+        </div>
+        <div class="result" id="r-jp"></div>
+      </div>
+
+      <div class="card">
+        <h3>% de gordura por circunferências</h3>
+        <p class="sub">Método Navy — usa cintura, pescoço (e quadril em mulheres).</p>
+        <div class="row">
+          <div class="field"><label>Pescoço (cm)</label><input id="neck" type="number" step="0.1"></div>
+          <div class="field"><label>Cintura (cm)</label><input id="waist2" type="number" step="0.1" placeholder="auto da aba 1"></div>
+          <div class="field"><label>Quadril (cm)</label><input id="hip2" type="number" step="0.1" placeholder="auto da aba 1"></div>
+        </div>
+        <div class="result" id="r-navy"></div>
+      </div>
+
+      <div class="card">
+        <h3>Massa magra &amp; FFMI</h3>
+        <p class="sub">Use o %G acima ou informe diretamente.</p>
+        <div class="row">
+          <div class="field"><label>% Gordura</label><input id="bfManual" type="number" step="0.1" placeholder="auto se vazio"></div>
+        </div>
+        <div class="result" id="r-mlg"></div>
+        <details class="eq"><summary>Fórmulas</summary>
+          <code>MLG = peso · (1 − %G/100)
+MG  = peso − MLG
+FFMI = MLG / altura(m)²
+FFMI ajustado = FFMI + 6,1·(1,8 − altura m)</code></details>
+      </div>
+
+      <div class="card">
+        <h3>Bioimpedância — ângulo de fase</h3>
+        <p class="sub">Resistência (R) e reatância (Xc) a 50 kHz.</p>
+        <div class="row">
+          <div class="field"><label>R (Ω)</label><input id="biaR" type="number" step="0.1"></div>
+          <div class="field"><label>Xc (Ω)</label><input id="biaXc" type="number" step="0.1"></div>
+        </div>
+        <div class="result" id="r-bia"></div>
+        <div class="note">Ângulo de fase reflete integridade celular e estado nutricional. Valores mais altos associam-se a melhor prognóstico; baixos, a catabolismo/inflamação. Padronize a coleta (jejum, hidratação, sem exercício recente).</div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- METABOLISMO -->
+  <section class="panel" id="metab">
+    <div class="grid">
+      <div class="card">
+        <h3>Taxa metabólica basal &amp; gasto total</h3>
+        <p class="sub">Quatro equações. Katch-McArdle e Cunningham usam a massa magra (aba anterior).</p>
+        <div class="field">
+          <label>Fator de atividade (GET)</label>
+          <select id="paf">
+            <option value="1.2">Sedentário — 1,2</option>
+            <option value="1.375">Leve (1–3×/sem) — 1,375</option>
+            <option value="1.55" selected>Moderado (3–5×/sem) — 1,55</option>
+            <option value="1.725">Intenso (6–7×/sem) — 1,725</option>
+            <option value="1.9">Muito intenso / atleta — 1,9</option>
+          </select>
+        </div>
+        <div class="result" id="r-tmb"></div>
+        <details class="eq"><summary>Fórmulas (kcal/dia)</summary>
+          <code>Mifflin-St Jeor: 10·P + 6,25·A − 5·I (+5 H / −161 M)
+Harris-Benedict (rev.): H 88,36+13,40·P+4,80·A−5,68·I
+                        M 447,59+9,25·P+3,10·A−4,33·I
+Katch-McArdle: 370 + 21,6·MLG
+Cunningham:    500 + 22·MLG
+GET = TMB · fator de atividade</code></details>
+      </div>
+    </div>
+  </section>
+
+  <!-- BIOQUÍMICA -->
+  <section class="panel" id="bio">
+    <div class="grid">
+
+      <div class="card">
+        <h3>Perfil lipídico</h3>
+        <p class="sub">Valores em mg/dL.</p>
+        <div class="row">
+          <div class="field"><label>Colesterol total</label><input id="tc" type="number"></div>
+          <div class="field"><label>HDL</label><input id="hdl" type="number"></div>
+        </div>
+        <div class="row">
+          <div class="field"><label>Triglicérides</label><input id="tg" type="number"></div>
+          <div class="field"><label>LDL (opcional)</label><input id="ldlIn" type="number" placeholder="Friedewald se vazio"></div>
+        </div>
+        <div class="result" id="r-lip"></div>
+      </div>
+
+      <div class="card">
+        <h3>Glicêmico / resistência à insulina</h3>
+        <p class="sub">Glicemia/TG em mg/dL, insulina em µU/mL, HbA1c em %.</p>
+        <div class="row">
+          <div class="field"><label>Glicemia jejum</label><input id="glu" type="number"></div>
+          <div class="field"><label>Insulina jejum</label><input id="ins" type="number" step="0.1"></div>
+        </div>
+        <div class="row">
+          <div class="field"><label>HbA1c (%)</label><input id="a1c" type="number" step="0.1"></div>
+          <div class="field"><label>TG (de cima)</label><input id="tg2" type="number" placeholder="auto"></div>
+        </div>
+        <div class="result" id="r-glic"></div>
+      </div>
+
+      <div class="card">
+        <h3>Função renal</h3>
+        <p class="sub">Creatinina em mg/dL. Usa idade/sexo/peso do paciente.</p>
+        <div class="row">
+          <div class="field"><label>Creatinina sérica</label><input id="cr" type="number" step="0.01"></div>
+        </div>
+        <div class="result" id="r-renal"></div>
+        <details class="eq"><summary>Fórmulas</summary>
+          <code>Cockcroft-Gault: [(140−I)·P]/(72·Cr) ·0,85 se ♀
+CKD-EPI 2021 (sem fator de raça)</code></details>
+      </div>
+
+      <div class="card">
+        <h3>Função hepática</h3>
+        <p class="sub">AST/ALT em U/L, plaquetas em ×10⁹/L.</p>
+        <div class="row">
+          <div class="field"><label>AST (TGO)</label><input id="ast" type="number"></div>
+          <div class="field"><label>ALT (TGP)</label><input id="alt" type="number"></div>
+          <div class="field"><label>Plaquetas</label><input id="plt" type="number"></div>
+        </div>
+        <div class="result" id="r-hep"></div>
+        <details class="eq"><summary>Fórmulas</summary>
+          <code>FIB-4 = (I · AST) / (plaquetas · √ALT)
+De Ritis = AST / ALT</code></details>
+      </div>
+
+      <div class="card">
+        <h3>Hemograma / inflamação</h3>
+        <p class="sub">Contagens absolutas (×10⁹/L) ou no mesmo padrão.</p>
+        <div class="row">
+          <div class="field"><label>Neutrófilos</label><input id="neu" type="number" step="0.01"></div>
+          <div class="field"><label>Linfócitos</label><input id="lym" type="number" step="0.01"></div>
+          <div class="field"><label>Plaquetas</label><input id="plt2" type="number" placeholder="auto"></div>
+        </div>
+        <div class="result" id="r-hemo"></div>
+      </div>
+
+      <div class="card">
+        <h3>Ferro &amp; correções</h3>
+        <p class="sub">Ferro/TIBC em µg/dL, Ca/albumina e eletrólitos nas unidades usuais.</p>
+        <div class="row">
+          <div class="field"><label>Ferro sérico</label><input id="fe" type="number"></div>
+          <div class="field"><label>TIBC</label><input id="tibc" type="number"></div>
+        </div>
+        <div class="row">
+          <div class="field"><label>Cálcio (mg/dL)</label><input id="ca" type="number" step="0.1"></div>
+          <div class="field"><label>Albumina (g/dL)</label><input id="alb" type="number" step="0.1"></div>
+        </div>
+        <div class="row">
+          <div class="field"><label>Na⁺</label><input id="na" type="number"></div>
+          <div class="field"><label>Cl⁻</label><input id="cl" type="number"></div>
+          <div class="field"><label>HCO₃⁻</label><input id="hco3" type="number"></div>
+        </div>
+        <div class="result" id="r-iron"></div>
+      </div>
+
+    </div>
+  </section>
+
+  <div class="disclaimer">
+    <strong>Aviso.</strong> Ferramenta de apoio educacional/profissional. As equações foram validadas em populações específicas e os pontos de corte podem variar conforme idade, etnia e condição clínica. Não substitui julgamento clínico, diretrizes vigentes nem confirmação laboratorial.
+  </div>
+
+  <footer>
+    Antropometria: Jackson &amp; Pollock, Siri, Brožek, Navy. Metabolismo: Mifflin-St Jeor, Harris-Benedict (revisada), Katch-McArdle, Cunningham. Bioquímica: Friedewald, HOMA-IR, QUICKI, TyG, Cockcroft-Gault, CKD-EPI 2021, FIB-4, De Ritis, índices de Castelli. Cálculos executados localmente no seu navegador — nenhum dado é enviado.
+  </footer>
+</div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const num = id => { const v = parseFloat($(id)?.value); return isFinite(v) ? v : null; };
+let SEX = "M";
+
+// ---- tabs ----
+$("tabs").addEventListener("click", e => {
+  const b = e.target.closest("button"); if(!b) return;
+  document.querySelectorAll("#tabs button").forEach(x=>x.classList.remove("on"));
+  document.querySelectorAll(".panel").forEach(x=>x.classList.remove("on"));
+  b.classList.add("on"); $(b.dataset.tab).classList.add("on");
+});
+// ---- sex segmented ----
+$("sexSeg").addEventListener("click", e => {
+  const b = e.target.closest("button"); if(!b) return;
+  document.querySelectorAll("#sexSeg button").forEach(x=>x.classList.remove("on"));
+  b.classList.add("on"); SEX = b.dataset.sex; render();
+});
+
+// ---- helpers ----
+function line(name, val, unit, badge, interp){
+  let h = `<div class="res-line"><span class="res-name">${name}</span>`;
+  if(val===null||val===undefined||val===""){ h+=`<span class="na">— informe os dados</span></div>`; return h; }
+  h += `<span class="res-val">${val}${unit?`<span class="u">${unit}</span>`:""}</span></div>`;
+  if(badge) h += `<div><span class="badge b-${badge.c}">${badge.t}</span></div>`;
+  if(interp) h += `<div class="interp">${interp}</div>`;
+  return h;
+}
+const fx = (n,d=1)=> n===null?null : (Math.round(n*10**d)/10**d).toLocaleString("pt-BR");
+const log10 = x => Math.log(x)/Math.LN10;
+
+// ===== JP skinfold field sets =====
+const JP = {
+  "3": { M:["peitoral","abdominal","coxa"], F:["tríceps","supra-ilíaca","coxa"] },
+  "7": { M:["peitoral","axilar média","tríceps","subescapular","abdominal","supra-ilíaca","coxa"],
+         F:["peitoral","axilar média","tríceps","subescapular","abdominal","supra-ilíaca","coxa"] }
+};
+function buildJP(){
+  const p = $("jpProto").value;
+  const names = JP[p][SEX];
+  $("jpFields").innerHTML = names.map((n,i)=>
+    `<div class="field" style="min-width:90px"><label>${n} (mm)</label><input class="jpf" data-i="${i}" type="number" step="0.1"></div>`).join("");
+  $("jpHint").textContent = p==="3"
+    ? (SEX==="M"?"Peitoral, abdominal e coxa.":"Tríceps, supra-ilíaca e coxa.")
+    : "Soma das 7 dobras padronizadas.";
+  document.querySelectorAll(".jpf").forEach(el=>el.addEventListener("input",render));
+}
+$("jpProto").addEventListener("change", ()=>{ buildJP(); render(); });
+
+// ===== render =====
+function render(){
+  const age=num("age"), W=num("weight"), Hcm=num("height"), H=Hcm?Hcm/100:null;
+
+  /* ---------- IMC ---------- */
+  (function(){
+    if(W&&H){
+      const imc=W/(H*H); let b,it;
+      if(imc<18.5){b={c:"warn",t:"Baixo peso"};}
+      else if(imc<25){b={c:"good",t:"Eutrófico"};}
+      else if(imc<30){b={c:"warn",t:"Sobrepeso"};}
+      else if(imc<35){b={c:"bad",t:"Obesidade I"};}
+      else if(imc<40){b={c:"bad",t:"Obesidade II"};}
+      else {b={c:"bad",t:"Obesidade III"};}
+      $("r-imc").innerHTML=line("IMC",fx(imc,1),"kg/m²",b,it);
+    } else $("r-imc").innerHTML=line("IMC",null);
+  })();
+
+  /* ---------- circunferências ---------- */
+  (function(){
+    const waist=num("waist"), hip=num("hip"); let h="";
+    if(waist&&hip){
+      const rcq=waist/hip;
+      const cut = SEX==="M"?0.90:0.85;
+      h+=line("RCQ",fx(rcq,2),"", rcq>=cut?{c:"bad",t:"Risco aumentado"}:{c:"good",t:"Adequado"});
+    } else h+=line("RCQ",null);
+    if(waist&&Hcm){
+      const rcest=waist/Hcm;
+      let b; if(rcest<0.4)b={c:"warn",t:"Baixo"}; else if(rcest<0.5)b={c:"good",t:"Adequado"};
+      else if(rcest<0.6)b={c:"warn",t:"Risco elevado"}; else b={c:"bad",t:"Risco alto"};
+      h+=line("Cintura/Estatura",fx(rcest,2),"",b,"Corte robusto: &gt;0,5 indica risco cardiometabólico.");
+    } else h+=line("Cintura/Estatura",null);
+    if(waist&&W&&H){
+      const ci=(waist/100)/(0.109*Math.sqrt(W/H));
+      h+=line("Índice de conicidade",fx(ci,2),"");
+    }
+    if(hip&&H){
+      const bai=hip/Math.pow(H,1.5)-18;
+      h+=line("BAI (%G estimada)",fx(bai,1),"%");
+    }
+    if(!waist&&!hip) h=line("Resultados",null);
+    $("r-circ").innerHTML=h;
+  })();
+
+  /* ---------- dobras JP ---------- */
+  let bfFromJP=null;
+  (function(){
+    const p=$("jpProto").value;
+    const vals=[...document.querySelectorAll(".jpf")].map(e=>parseFloat(e.value));
+    if(vals.some(v=>!isFinite(v))||!age){ $("r-jp").innerHTML=line("% de gordura",null); return; }
+    const S=vals.reduce((a,b)=>a+b,0);
+    let D;
+    if(p==="3"){
+      D = SEX==="M"
+        ? 1.10938 - 0.0008267*S + 0.0000016*S*S - 0.0002574*age
+        : 1.0994921 - 0.0009929*S + 0.0000023*S*S - 0.0001392*age;
+    } else {
+      D = SEX==="M"
+        ? 1.112 - 0.00043499*S + 0.00000055*S*S - 0.00028826*age
+        : 1.097 - 0.00046971*S + 0.00000056*S*S - 0.00012828*age;
+    }
+    const bf = $("dens").value==="siri" ? (495/D-450) : (457/D-414.2);
+    bfFromJP=bf;
+    let b; const m=SEX==="M";
+    if(bf < (m?6:14)) b={c:"warn",t:"Muito baixo"};
+    else if(bf < (m?18:25)) b={c:"good",t:"Adequado"};
+    else if(bf < (m?25:32)) b={c:"warn",t:"Elevado"};
+    else b={c:"bad",t:"Alto"};
+    $("r-jp").innerHTML = line("Densidade corporal",fx(D,4),"g/mL") +
+      line("% Gordura",fx(bf,1),"%",b) + line("Soma das dobras",fx(S,0),"mm");
+  })();
+  $("dens").onchange=render;
+
+  /* ---------- Navy ---------- */
+  let bfFromNavy=null;
+  (function(){
+    const neck=num("neck");
+    const waist=num("waist2")||num("waist");
+    const hip=num("hip2")||num("hip");
+    if(!neck||!waist||!Hcm||(SEX==="F"&&!hip)){ $("r-navy").innerHTML=line("% de gordura",null); return; }
+    let bf;
+    if(SEX==="M") bf = 495/(1.0324 - 0.19077*log10(waist-neck) + 0.15456*log10(Hcm)) - 450;
+    else bf = 495/(1.29579 - 0.35004*log10(waist+hip-neck) + 0.22100*log10(Hcm)) - 450;
+    bfFromNavy=bf;
+    const m=SEX==="M"; let b;
+    if(bf<(m?6:14))b={c:"warn",t:"Muito baixo"};
+    else if(bf<(m?18:25))b={c:"good",t:"Adequado"};
+    else if(bf<(m?25:32))b={c:"warn",t:"Elevado"};
+    else b={c:"bad",t:"Alto"};
+    $("r-navy").innerHTML=line("% Gordura (Navy)",fx(bf,1),"%",b);
+  })();
+
+  /* ---------- MLG / FFMI ---------- */
+  let MLG=null;
+  (function(){
+    const bf = num("bfManual") ?? bfFromJP ?? bfFromNavy ?? null;
+    if(!W||bf===null){ $("r-mlg").innerHTML=line("Massa magra",null); MLG=null; return; }
+    MLG = W*(1-bf/100); const MG=W-MLG;
+    let h=line("% Gordura usada",fx(bf,1),"%");
+    h+=line("Massa magra (MLG)",fx(MLG,1),"kg");
+    h+=line("Massa gorda (MG)",fx(MG,1),"kg");
+    if(H){
+      const ffmi=MLG/(H*H); const ffmiAdj=ffmi+6.1*(1.8-H);
+      const m=SEX==="M"; let b;
+      if(ffmi<(m?18:15))b={c:"warn",t:"Baixa musculatura"};
+      else if(ffmi<(m?22:19))b={c:"good",t:"Normal"};
+      else if(ffmi<(m?25:22))b={c:"info",t:"Atlético"};
+      else b={c:"info",t:"Muito alto"};
+      h+=line("FFMI",fx(ffmi,1),"kg/m²",b);
+      h+=line("FFMI ajustado",fx(ffmiAdj,1),"kg/m²");
+    }
+    $("r-mlg").innerHTML=h;
+  })();
+
+  /* ---------- BIA ---------- */
+  (function(){
+    const R=num("biaR"), Xc=num("biaXc");
+    if(!R||!Xc){ $("r-bia").innerHTML=line("Ângulo de fase",null); return; }
+    const pa=Math.atan(Xc/R)*180/Math.PI;
+    let b; if(pa<4)b={c:"bad",t:"Baixo"}; else if(pa<5.5)b={c:"warn",t:"Limítrofe"}; else b={c:"good",t:"Adequado"};
+    $("r-bia").innerHTML=line("Ângulo de fase",fx(pa,2),"°",b,
+      "Referências variam por idade/sexo/equipamento — interprete contra valores de referência do seu aparelho.");
+  })();
+
+  /* ---------- TMB ---------- */
+  (function(){
+    if(!W||!Hcm||!age){ $("r-tmb").innerHTML=line("TMB",null); return; }
+    const paf=parseFloat($("paf").value);
+    const mif = SEX==="M" ? 10*W+6.25*Hcm-5*age+5 : 10*W+6.25*Hcm-5*age-161;
+    const hb  = SEX==="M" ? 88.362+13.397*W+4.799*Hcm-5.677*age
+                          : 447.593+9.247*W+3.098*Hcm-4.330*age;
+    let h=line("Mifflin-St Jeor",fx(mif,0),"kcal",{c:"info",t:"recomendada"});
+    h+=line("→ GET",fx(mif*paf,0),"kcal");
+    h+=line("Harris-Benedict",fx(hb,0),"kcal");
+    if(MLG){
+      const km=370+21.6*MLG, cun=500+22*MLG;
+      h+=line("Katch-McArdle",fx(km,0),"kcal");
+      h+=line("Cunningham",fx(cun,0),"kcal");
+    } else {
+      h+=`<div class="interp">Informe % de gordura (aba Composição) para liberar Katch-McArdle e Cunningham.</div>`;
+    }
+    $("r-tmb").innerHTML=h;
+  })();
+  $("paf").onchange=render;
+
+  /* ---------- Lipídico ---------- */
+  let TG=null;
+  (function(){
+    const tc=num("tc"), hdl=num("hdl"); TG=num("tg");
+    let ldl=num("ldlIn");
+    let h="";
+    if(tc&&hdl&&TG!==null){
+      if(ldl===null){
+        if(TG>400){ h+=`<div class="interp">TG &gt; 400: Friedewald inválido — informe LDL direto.</div>`; }
+        else ldl=tc-hdl-TG/5;
+      }
+      const nonHDL=tc-hdl;
+      h+=line("LDL"+(num("ldlIn")===null?" (Friedewald)":""), ldl===null?null:fx(ldl,0),"mg/dL",
+        ldl===null?null:(ldl<100?{c:"good",t:"Ótimo"}:ldl<130?{c:"good",t:"Desejável"}:ldl<160?{c:"warn",t:"Limítrofe"}:{c:"bad",t:"Alto"}));
+      h+=line("Não-HDL",fx(nonHDL,0),"mg/dL", nonHDL<130?{c:"good",t:"Adequado"}:nonHDL<160?{c:"warn",t:"Limítrofe"}:{c:"bad",t:"Alto"});
+      const tgHdl=TG/hdl;
+      h+=line("TG/HDL",fx(tgHdl,1),"", tgHdl<2?{c:"good",t:"Baixo"}:tgHdl<3?{c:"warn",t:"Intermediário"}:{c:"bad",t:"Resist. insulina"},
+        "&gt;3 sugere resistência à insulina e LDL pequena e densa.");
+      h+=line("Castelli I (CT/HDL)",fx(tc/hdl,1),"", (tc/hdl)<(SEX==="M"?5:4.4)?{c:"good",t:"Adequado"}:{c:"warn",t:"Elevado"});
+      if(ldl!==null) h+=line("Castelli II (LDL/HDL)",fx(ldl/hdl,1),"", (ldl/hdl)<(SEX==="M"?3.5:3.2)?{c:"good",t:"Adequado"}:{c:"warn",t:"Elevado"});
+      const aip=log10((TG/88.57)/(hdl/38.67));
+      h+=line("AIP",fx(aip,2),"", aip<0.11?{c:"good",t:"Baixo"}:aip<0.21?{c:"warn",t:"Intermediário"}:{c:"bad",t:"Alto"});
+    } else h=line("Resultados",null);
+    $("r-lip").innerHTML=h;
+  })();
+
+  /* ---------- Glicêmico ---------- */
+  (function(){
+    const glu=num("glu"), ins=num("ins"), a1c=num("a1c");
+    const tg=num("tg2")||TG;
+    let h="";
+    if(glu&&ins){
+      const homa=glu*ins/405;
+      h+=line("HOMA-IR",fx(homa,2),"", homa<2.5?{c:"good",t:"Normal"}:homa<3.8?{c:"warn",t:"Limítrofe"}:{c:"bad",t:"Resist. insulina"},
+        "Pontos de corte variam por população (~2,5–3,8).");
+      const quicki=1/(log10(ins)+log10(glu));
+      h+=line("QUICKI",fx(quicki,3),"", quicki>0.357?{c:"good",t:"Sensível"}:quicki>0.331?{c:"warn",t:"Limítrofe"}:{c:"bad",t:"Resistente"});
+    }
+    if(tg&&glu){
+      const tyg=Math.log(tg*glu/2);
+      h+=line("TyG",fx(tyg,2),"", tyg<8.5?{c:"good",t:"Baixo"}:tyg<8.9?{c:"warn",t:"Intermediário"}:{c:"bad",t:"Alto"});
+    }
+    if(a1c){
+      const eag=28.7*a1c-46.7;
+      h+=line("Glicemia média est. (eAG)",fx(eag,0),"mg/dL",
+        a1c<5.7?{c:"good",t:"Normal"}:a1c<6.5?{c:"warn",t:"Pré-diabetes"}:{c:"bad",t:"Diabetes"});
+    }
+    if(!h) h=line("Resultados",null);
+    $("r-glic").innerHTML=h;
+  })();
+
+  /* ---------- Renal ---------- */
+  (function(){
+    const cr=num("cr"); let h="";
+    if(cr&&age){
+      if(W){
+        let cg=((140-age)*W)/(72*cr); if(SEX==="F")cg*=0.85;
+        h+=line("Cockcroft-Gault (ClCr)",fx(cg,0),"mL/min");
+      }
+      const k=SEX==="F"?0.7:0.9, a=SEX==="F"?-0.241:-0.302;
+      const egfr=142*Math.pow(Math.min(cr/k,1),a)*Math.pow(Math.max(cr/k,1),-1.200)*Math.pow(0.9938,age)*(SEX==="F"?1.012:1);
+      let b; if(egfr>=90)b={c:"good",t:"G1"}; else if(egfr>=60)b={c:"good",t:"G2"};
+      else if(egfr>=45)b={c:"warn",t:"G3a"}; else if(egfr>=30)b={c:"warn",t:"G3b"};
+      else if(egfr>=15)b={c:"bad",t:"G4"}; else b={c:"bad",t:"G5"};
+      h+=line("TFGe (CKD-EPI 2021)",fx(egfr,0),"mL/min/1,73m²",b);
+    } else h=line("Resultados",null);
+    $("r-renal").innerHTML=h;
+  })();
+
+  /* ---------- Hepático ---------- */
+  let PLT=null;
+  (function(){
+    const ast=num("ast"), alt=num("alt"); PLT=num("plt"); let h="";
+    if(ast&&alt&&PLT&&age){
+      const fib4=(age*ast)/(PLT*Math.sqrt(alt));
+      h+=line("FIB-4",fx(fib4,2),"", fib4<1.3?{c:"good",t:"Baixo risco"}:fib4<2.67?{c:"warn",t:"Indeterminado"}:{c:"bad",t:"Fibrose provável"},
+        "Corte superior 3,25 em &gt;65 anos.");
+    }
+    if(ast&&alt){
+      const dr=ast/alt;
+      h+=line("De Ritis (AST/ALT)",fx(dr,2),"", dr<1?{c:"good",t:"Padrão esteatose"}:dr<2?{c:"warn",t:"Intermediário"}:{c:"bad",t:"Alcoólica/cirrose"});
+    }
+    if(!h) h=line("Resultados",null);
+    $("r-hep").innerHTML=h;
+  })();
+
+  /* ---------- Hemograma ---------- */
+  (function(){
+    const neu=num("neu"), lym=num("lym"); const plt=num("plt2")||PLT; let h="";
+    if(neu&&lym){
+      const nlr=neu/lym;
+      h+=line("NLR (neutróf./linfóc.)",fx(nlr,2),"", nlr<2?{c:"good",t:"Normal"}:nlr<3?{c:"warn",t:"Limítrofe"}:{c:"bad",t:"Inflamação"});
+    }
+    if(plt&&lym){
+      const plr=plt/lym;
+      h+=line("PLR (plaq./linfóc.)",fx(plr,0),"", plr<150?{c:"good",t:"Normal"}:plr<200?{c:"warn",t:"Limítrofe"}:{c:"bad",t:"Elevado"});
+    }
+    if(!h) h=line("Resultados",null);
+    $("r-hemo").innerHTML=h;
+  })();
+
+  /* ---------- Ferro / correções ---------- */
+  (function(){
+    const fe=num("fe"), tibc=num("tibc"), ca=num("ca"), alb=num("alb"),
+          na=num("na"), cl=num("cl"), hco3=num("hco3"); let h="";
+    if(fe&&tibc){
+      const sat=fe/tibc*100;
+      h+=line("Sat. transferrina",fx(sat,0),"%", sat<20?{c:"warn",t:"Deficiência"}:sat<=45?{c:"good",t:"Normal"}:{c:"bad",t:"Sobrecarga"});
+    }
+    if(ca&&alb){
+      const cca=ca+0.8*(4-alb);
+      h+=line("Cálcio corrigido",fx(cca,1),"mg/dL", cca<8.5?{c:"warn",t:"Baixo"}:cca<=10.5?{c:"good",t:"Normal"}:{c:"bad",t:"Alto"});
+    }
+    if(na&&cl&&hco3){
+      const ag=na-(cl+hco3);
+      h+=line("Ânion gap",fx(ag,0),"mEq/L", ag<8?{c:"warn",t:"Baixo"}:ag<=12?{c:"good",t:"Normal"}:{c:"bad",t:"Elevado"});
+    }
+    if(!h) h=line("Resultados",null);
+    $("r-iron").innerHTML=h;
+  })();
+}
+
+// ===== Importação / leitura de PDF =====
+if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc =
+  "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+const LABELS = {
+  __sex:"Sexo", age:"Idade (anos)", weight:"Peso (kg)", height:"Altura (cm)",
+  waist:"Cintura (cm)", hip:"Quadril (cm)", neck:"Pescoço (cm)",
+  biaR:"Resistência R (Ω)", biaXc:"Reatância Xc (Ω)", bfManual:"% Gordura",
+  tc:"Colesterol total", hdl:"HDL", ldlIn:"LDL", tg:"Triglicérides",
+  glu:"Glicemia jejum", ins:"Insulina", a1c:"HbA1c (%)",
+  cr:"Creatinina", ast:"AST (TGO)", alt:"ALT (TGP)", plt:"Plaquetas",
+  neu:"Neutrófilos", lym:"Linfócitos", fe:"Ferro sérico", tibc:"TIBC",
+  ca:"Cálcio", alb:"Albumina", na:"Sódio", cl:"Cloro", hco3:"Bicarbonato"
+};
+// Ordem importa: rótulos mais específicos primeiro evitam capturas erradas.
+const PDFMAP = [
+  {id:"age",    pats:[/idade/i]},
+  {id:"weight", pats:[/\bpeso\b/i]},
+  {id:"height", pats:[/altura|estatura/i], heightScale:true},
+  {id:"waist",  pats:[/circunfer[êe]ncia\s+(?:da\s+|de\s+)?cintura/i,/\bcintura\b/i]},
+  {id:"hip",    pats:[/circunfer[êe]ncia\s+(?:do\s+|de\s+)?quadril/i,/\bquadril\b/i]},
+  {id:"neck",   pats:[/circunfer[êe]ncia\s+(?:do\s+|de\s+)?pesco[çc]o/i,/pesco[çc]o/i]},
+  {id:"biaR",   pats:[/resist[êe]ncia/i,/resistance/i]},
+  {id:"biaXc",  pats:[/reat[âa]ncia/i,/reactance/i]},
+  {id:"bfManual", pats:[/percentual\s+de\s+gordura/i,/gordura\s+corporal/i,/%\s*de\s*gordura/i,/body\s*fat/i,/\bpgc\b/i], cap:80},
+  {id:"tc",     pats:[/colesterol\s+total/i]},
+  {id:"hdl",    pats:[/colesterol\s+hdl/i,/(?<!n[ãa]o[\s-])(?<!non[\s-])(?<![Vv])\bhdl\b/i]},
+  {id:"ldlIn",  pats:[/colesterol\s+ldl/i,/(?<![Vv])\bldl\b/i]},
+  {id:"tg",     pats:[/triglicer/i]},
+  {id:"glu",    pats:[/glicemia\s+de\s+jejum/i,/\bglicose\b/i,/\bglicemia\b/i]},
+  {id:"ins",    pats:[/insulina/i]},
+  {id:"a1c",    pats:[/hemoglobina\s+glicada(?:\s*\(?\s*hba1c\s*\)?)?/i,/\bhba1c\b/i,/hb\s+glicada/i,/hemoglobina\s+a1c/i]},
+  {id:"cr",     pats:[/creatinina/i]},
+  {id:"ast",    pats:[/aspartato\s+aminotransferase/i,/\btgo\b/i,/\bast\b/i]},
+  {id:"alt",    pats:[/alanina\s+aminotransferase/i,/\btgp\b/i,/\balt\b/i]},
+  {id:"plt",    pats:[/plaquetas/i]},
+  {id:"neu",    pats:[/neutr[óo]filos/i]},
+  {id:"lym",    pats:[/linf[óo]citos/i]},
+  {id:"fe",     pats:[/ferro\s+s[ée]rico/i,/\bferro\b/i]},
+  {id:"tibc",   pats:[/capacidade\s+total.*?ferro/i,/\btibc\b/i,/\bctlf\b/i]},
+  {id:"ca",     pats:[/c[áa]lcio/i]},
+  {id:"alb",    pats:[/albumina/i]},
+  {id:"na",     pats:[/\bs[óo]dio\b/i]},
+  {id:"cl",     pats:[/\bcloreto\b/i,/\bcloro\b/i]},
+  {id:"hco3",   pats:[/bicarbonato/i]}
+];
+
+function toNum(s){
+  if(s==null) return null;
+  let t=(""+s).trim().replace(/\s/g,"");
+  t=t.replace(/\.(?=\d{3}(\D|$))/g,"");   // remove ponto de milhar
+  t=t.replace(",", ".");
+  const v=parseFloat(t);
+  return isFinite(v)?v:null;
+}
+const fmtv = v => (+(v).toFixed(4)).toString();
+
+function detectSex(t){
+  if(/sexo\s*:?\s*(masculino|masc\b|homem|\bm\b)/i.test(t)) return "M";
+  if(/sexo\s*:?\s*(feminino|fem\b|mulher|\bf\b)/i.test(t)) return "F";
+  return null;
+}
+
+function parsePdf(text){
+  const norm=text.replace(/\u00a0/g," ").replace(/[ \t]+/g," ");
+  const out=[]; const used=new Set();
+  const sx=detectSex(norm);
+  if(sx) out.push({id:"__sex", val:sx, display:sx==="M"?"Masculino":"Feminino", note:"detectado", snip:"campo 'Sexo'"});
+  for(const f of PDFMAP){
+    if(used.has(f.id)) continue;
+    for(const pat of f.pats){
+      const cap=f.cap||30;
+      const flags=pat.flags.includes("i")?pat.flags:(pat.flags+"i");
+      const re=new RegExp(pat.source+"[^\\d\\-\\n]{0,"+cap+"}?(-?\\d{1,7}(?:[.,]\\d{1,4})?)", flags);
+      const m=re.exec(norm);
+      if(m){
+        let v=toNum(m[1]); if(v===null) continue;
+        let note="detectado";
+        if(f.heightScale && v<3){ v=+(v*100).toFixed(1); note="convertido de metros"; }
+        if(f.id==="plt" && v>1000){ v=+(v/1000).toFixed(1); note="÷1000 → ×10⁹/L"; }
+        if((f.id==="neu"||f.id==="lym") && v>100){ v=+(v/1000).toFixed(2); note="÷1000 → ×10⁹/L"; }
+        const snip=norm.substr(m.index, m[0].length).replace(/\s+/g," ").trim().slice(0,70);
+        out.push({id:f.id, val:fmtv(v), display:fmtv(v), note, snip});
+        used.add(f.id);
+        break;
+      }
+    }
+  }
+  return out;
+}
+
+async function extractText(file){
+  const buf=await file.arrayBuffer();
+  const doc=await pdfjsLib.getDocument({data:buf}).promise;
+  let txt="";
+  for(let p=1;p<=doc.numPages;p++){
+    const page=await doc.getPage(p);
+    const c=await page.getTextContent();
+    txt+=c.items.map(i=>i.str).join(" ")+"\n";
+  }
+  return txt;
+}
+
+function showReview(items){
+  const list=$("detList");
+  if(!items.length){
+    list.innerHTML='<div class="interp">Nenhum valor reconhecido automaticamente. Os layouts de laudo variam muito — preencha manualmente ou tente outro arquivo.</div>';
+    $("review").classList.add("on"); return;
+  }
+  list.innerHTML=items.map(it=>{
+    const ro = it.id==="__sex";
+    const safeSnip=(it.snip||"").replace(/"/g,"'");
+    return `<div class="det-row ${ro?'readonly':''}" data-id="${it.id}" data-val="${it.val}">
+      <input type="checkbox" checked>
+      <div class="det-name">${LABELS[it.id]||it.id}</div>
+      <input class="det-val" value="${it.display}" ${ro?'readonly':''}>
+      <div class="det-note" title="trecho do PDF: ${safeSnip}">${it.note}</div>
+    </div>`;
+  }).join("");
+  $("review").classList.add("on");
+}
+
+function applyDetected(){
+  let n=0;
+  document.querySelectorAll(".det-row").forEach(row=>{
+    if(!row.querySelector("input[type=checkbox]").checked) return;
+    const id=row.dataset.id;
+    if(id==="__sex"){
+      SEX=row.dataset.val==="M"?"M":"F";
+      document.querySelectorAll("#sexSeg button").forEach(b=>b.classList.toggle("on", b.dataset.sex===SEX));
+      n++; return;
+    }
+    const el=$(id);
+    if(el){ el.value=row.querySelector(".det-val").value; n++; }
+  });
+  render();
+  $("review").classList.remove("on");
+  $("detList").innerHTML="";
+  $("pdfStatus").textContent = n+" campo(s) preenchido(s). Confira os resultados nas abas.";
+}
+
+$("pdfBtn").onclick=()=>$("pdfInput").click();
+$("cancelBtn").onclick=()=>{ $("review").classList.remove("on"); $("detList").innerHTML=""; $("pdfStatus").textContent="Importação descartada."; };
+$("applyBtn").onclick=applyDetected;
+$("pdfInput").onchange=async e=>{
+  const files=[...e.target.files]; if(!files.length) return;
+  $("pdfStatus").textContent="Lendo "+files.length+" arquivo(s)…";
+  try{
+    let all="";
+    for(const f of files){ all += await extractText(f) + "\n"; }
+    if(all.replace(/\s/g,"").length<20){
+      $("pdfStatus").textContent="Não consegui extrair texto — o PDF parece ser digitalizado (imagem). Insira os valores manualmente.";
+      $("review").classList.remove("on"); e.target.value=""; return;
+    }
+    const items=parsePdf(all);
+    $("pdfStatus").textContent="Leitura concluída — "+items.length+" valor(es) reconhecido(s). Revise abaixo.";
+    showReview(items);
+  }catch(err){
+    $("pdfStatus").textContent="Erro ao ler o PDF: "+err.message;
+  }
+  e.target.value="";
+};
+
+// init
+buildJP();
+document.querySelectorAll("input,select").forEach(el=>el.addEventListener("input",render));
+render();
+</script>
